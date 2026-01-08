@@ -56,18 +56,21 @@ class ScreenStreamer:
     async def capture_frame(self) -> str | None:
         """Capture a single frame and return as base64 JPEG."""
         try:
-            screenshot_path = await self.controller.take_screenshot()
-            if not screenshot_path:
+            # take_screenshot returns base64 encoded PNG data directly
+            screenshot_base64 = await self.controller.take_screenshot()
+            if not screenshot_base64:
                 return None
 
-            with Image.open(screenshot_path) as img:
-                # Resize if needed
+            # Decode the base64 PNG and convert to optimized JPEG
+            screenshot_bytes = base64.b64decode(screenshot_base64)
+            with Image.open(BytesIO(screenshot_bytes)) as img:
+                # Resize if needed for bandwidth optimization
                 if img.width > self.max_width:
                     ratio = self.max_width / img.width
                     new_size = (self.max_width, int(img.height * ratio))
                     img = img.resize(new_size, Image.Resampling.LANCZOS)
 
-                # Convert to JPEG
+                # Convert to JPEG for smaller size
                 if img.mode in ("RGBA", "P"):
                     img = img.convert("RGB")
 
