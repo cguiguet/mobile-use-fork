@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile-Use Live Mode</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #252525;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --accent: #7c3aed;
+            --accent-hover: #8b5cf6;
+            --success: #22c55e;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --border: #333333;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        /* Screen Mirror Section */
+        .screen-section {
+            flex: 0 0 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .screen-container {
+            background: var(--bg-secondary);
+            border-radius: 24px;
+            padding: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .screen-frame {
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            aspect-ratio: 9/19.5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #screen-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .screen-placeholder {
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .screen-placeholder svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--error);
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Control Section */
+        .control-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 600px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header .badge {
+            background: var(--accent);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* Voice Control */
+        .voice-control {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .voice-button-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        #voice-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--accent), #9333ea);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 40px rgba(124, 58, 237, 0.4);
+        }
+
+        #voice-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 50px rgba(124, 58, 237, 0.5);
+        }
+
+        #voice-button.listening {
+            animation: listening-pulse 1.5s infinite;
+            background: linear-gradient(135deg, var(--success), #16a34a);
+            box-shadow: 0 10px 40px rgba(34, 197, 94, 0.4);
+        }
+
+        #voice-button svg {
+            width: 48px;
+            height: 48px;
+        }
+
+        @keyframes listening-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .voice-status {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .voice-status.listening {
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        /* Transcript */
+        .transcript-container {
+            margin-top: 20px;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            min-height: 60px;
+        }
+
+        .transcript-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        #transcript {
+            font-size: 16px;
+            line-height: 1.5;
+            color: var(--text-primary);
+        }
+
+        #transcript.interim {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        /* Manual Input */
+        .manual-input {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .manual-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .manual-input input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .manual-input button {
+            padding: 12px 24px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .manual-input button:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Command History */
+        .history-section {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .history-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .command-item {
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 16px;
+            border-left: 4px solid var(--border);
+        }
+
+        .command-item.running {
+            border-left-color: var(--warning);
+        }
+
+        .command-item.completed {
+            border-left-color: var(--success);
+        }
+
+        .command-item.failed {
+            border-left-color: var(--error);
+        }
+
+        .command-text {
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .command-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .command-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .command-status .spinner {
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--warning);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-history {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 40px;
+        }
+
+        /* Browser Support Warning */
+        .browser-warning {
+            background: var(--warning);
+            color: #000;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .browser-warning.show {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .screen-section {
+                flex: none;
+                width: 100%;
+                max-width: 350px;
+                margin: 0 auto;
+            }
+
+            .control-section {
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Screen Mirror Section -->
+        <div class="screen-section">
+            <div class="screen-container">
+                <div class="screen-frame">
+                    <img id="screen-image" style="display: none;" alt="Device Screen">
+                    <div id="screen-placeholder" class="screen-placeholder">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        <p>Connecting to device...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="connection-status">
+                <div id="status-dot" class="status-dot"></div>
+                <span id="status-text">Disconnected</span>
+            </div>
+        </div>
+
+        <!-- Control Section -->
+        <div class="control-section">
+            <div class="header">
+                <h1>🎤 Live Mode</h1>
+                <span class="badge">Voice Control</span>
+            </div>
+
+            <div id="browser-warning" class="browser-warning">
+                ⚠️ Your browser doesn't support speech recognition. Please use Chrome, Edge, or Safari.
+            </div>
+
+            <div class="voice-control">
+                <div class="voice-button-container">
+                    <button id="voice-button" title="Click to start voice input">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                        </svg>
+                    </button>
+                    <span id="voice-status" class="voice-status">Click to speak</span>
+                </div>
+
+                <div class="transcript-container">
+                    <div class="transcript-label">What I heard:</div>
+                    <div id="transcript">Waiting for voice input...</div>
+                </div>
+
+                <div class="manual-input">
+                    <input type="text" id="manual-command" placeholder="Or type a command here..." />
+                    <button id="send-button">Send</button>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <div class="history-header">
+                    <h2>Command History</h2>
+                </div>
+                <div id="history-list" class="history-list">
+                    <div class="empty-history">
+                        <p>No commands yet. Start speaking or type a command!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connections
+        let screenWs = null;
+        let commandsWs = null;
+        let recognition = null;
+        let isListening = false;
+
+        // DOM elements
+        const screenImage = document.getElementById('screen-image');
+        const screenPlaceholder = document.getElementById('screen-placeholder');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const voiceButton = document.getElementById('voice-button');
+        const voiceStatus = document.getElementById('voice-status');
+        const transcript = document.getElementById('transcript');
+        const manualCommand = document.getElementById('manual-command');
+        const sendButton = document.getElementById('send-button');
+        const historyList = document.getElementById('history-list');
+        const browserWarning = document.getElementById('browser-warning');
+
+        // Initialize speech recognition
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                browserWarning.classList.add('show');
+                voiceButton.disabled = true;
+                voiceButton.style.opacity = '0.5';
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                voiceButton.classList.add('listening');
+                voiceStatus.textContent = 'Listening...';
+                voiceStatus.classList.add('listening');
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                voiceButton.classList.remove('listening');
+                voiceStatus.textContent = 'Click to speak';
+                voiceStatus.classList.remove('listening');
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const result = event.results[i];
+                    if (result.isFinal) {
+                        finalTranscript += result[0].transcript;
+                    } else {
+                        interimTranscript += result[0].transcript;
+                    }
+                }
+
+                if (finalTranscript) {
+                    transcript.textContent = finalTranscript;
+                    transcript.classList.remove('interim');
+                    sendCommand(finalTranscript.trim());
+                } else if (interimTranscript) {
+                    transcript.textContent = interimTranscript;
+                    transcript.classList.add('interim');
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                if (event.error !== 'no-speech') {
+                    voiceStatus.textContent = `Error: ${event.error}`;
+                }
+            };
+        }
+
+        // Toggle voice recognition
+        function toggleVoice() {
+            if (!recognition) return;
+
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        // Connect to screen WebSocket
+        function connectScreenWs() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            screenWs = new WebSocket(`${protocol}//${window.location.host}/ws/screen`);
+
+            screenWs.onopen = () => {
+                console.log('Screen WebSocket connected');
+                statusDot.classList.add('connected');
+                statusText.textContent = 'Connected';
+            };
+
+            screenWs.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'frame') {
+                    screenImage.src = `data:image/jpeg;base64,${data.data}`;
+                    screenImage.style.display = 'block';
+                    screenPlaceholder.style.display = 'none';
+                }
+            };
+
+            screenWs.onclose = () => {
+                console.log('Screen WebSocket disconnected');
+                statusDot.classList.remove('connected');
+                statusText.textContent = 'Disconnected';
+                screenImage.style.display = 'none';
+                screenPlaceholder.style.display = 'flex';
+                // Reconnect after delay
+                setTimeout(connectScreenWs, 3000);
+            };
+
+            screenWs.onerror = (error) => {
+                console.error('Screen WebSocket error:', error);
+            };
+        }
+
+        // Connect to commands WebSocket
+        function connectCommandsWs() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            commandsWs = new WebSocket(`${protocol}//${window.location.host}/ws/commands`);
+
+            commandsWs.onopen = () => {
+                console.log('Commands WebSocket connected');
+            };
+
+            commandsWs.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === 'init') {
+                    // Initialize history
+                    if (data.history && data.history.length > 0) {
+                        historyList.innerHTML = '';
+                        data.history.forEach(cmd => addCommandToHistory(cmd));
+                    }
+                } else if (data.type === 'command_status') {
+                    updateCommandInHistory(data.command);
+                } else if (data.type === 'command_queued') {
+                    console.log('Command queued:', data.id);
+                }
+            };
+
+            commandsWs.onclose = () => {
+                console.log('Commands WebSocket disconnected');
+                // Reconnect after delay
+                setTimeout(connectCommandsWs, 3000);
+            };
+
+            commandsWs.onerror = (error) => {
+                console.error('Commands WebSocket error:', error);
+            };
+        }
+
+        // Send a command
+        function sendCommand(text) {
+            if (!text || !commandsWs || commandsWs.readyState !== WebSocket.OPEN) return;
+
+            commandsWs.send(JSON.stringify({
+                type: 'command',
+                text: text
+            }));
+
+            // Add to history immediately with pending status
+            const tempId = 'temp-' + Date.now();
+            addCommandToHistory({
+                id: tempId,
+                text: text,
+                status: 'pending',
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        // Add command to history
+        function addCommandToHistory(command) {
+            // Remove empty state if present
+            const emptyState = historyList.querySelector('.empty-history');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const item = document.createElement('div');
+            item.className = `command-item ${command.status}`;
+            item.dataset.id = command.id;
+
+            const statusIcon = getStatusIcon(command.status);
+            const time = new Date(command.timestamp).toLocaleTimeString();
+
+            item.innerHTML = `
+                <div class="command-text">"${escapeHtml(command.text)}"</div>
+                <div class="command-meta">
+                    <span class="command-status">${statusIcon} ${command.status}</span>
+                    <span>${time}</span>
+                </div>
+            `;
+
+            historyList.insertBefore(item, historyList.firstChild);
+        }
+
+        // Update command in history
+        function updateCommandInHistory(command) {
+            let item = historyList.querySelector(`[data-id="${command.id}"]`);
+            
+            if (!item) {
+                // Check for temp items with same text
+                const tempItems = historyList.querySelectorAll('[data-id^="temp-"]');
+                for (const tempItem of tempItems) {
+                    const textEl = tempItem.querySelector('.command-text');
+                    if (textEl && textEl.textContent.includes(command.text)) {
+                        item = tempItem;
+                        item.dataset.id = command.id;
+                        break;
+                    }
+                }
+            }
+
+            if (!item) {
+                addCommandToHistory(command);
+                return;
+            }
+
+            item.className = `command-item ${command.status}`;
+            const statusEl = item.querySelector('.command-status');
+            if (statusEl) {
+                statusEl.innerHTML = `${getStatusIcon(command.status)} ${command.status}`;
+            }
+        }
+
+        // Get status icon
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'pending':
+                    return '⏳';
+                case 'running':
+                    return '<span class="spinner"></span>';
+                case 'completed':
+                    return '✅';
+                case 'failed':
+                    return '❌';
+                case 'cancelled':
+                    return '🚫';
+                default:
+                    return '•';
+            }
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Event listeners
+        voiceButton.addEventListener('click', toggleVoice);
+
+        sendButton.addEventListener('click', () => {
+            const text = manualCommand.value.trim();
+            if (text) {
+                sendCommand(text);
+                manualCommand.value = '';
+            }
+        });
+
+        manualCommand.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const text = manualCommand.value.trim();
+                if (text) {
+                    sendCommand(text);
+                    manualCommand.value = '';
+                }
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initSpeechRecognition();
+            connectScreenWs();
+            connectCommandsWs();
+        });
+    </script>
+</body>
+</html>

@@ -35,6 +35,7 @@ Mobile-use is a powerful, open-source AI agent that controls your Android or IOS
 - 📱 **UI-Aware Automation**: Intelligently navigates through app interfaces (note: currently has limited effectiveness with games as they don't provide accessibility tree data).
 - 📊 **Data Scraping**: Extract information from any app and structure it into your desired format (e.g., JSON) using a natural language description.
 - 🔧 **Extensible & Customizable**: Easily configure different LLMs to power the agents that power mobile-use.
+- 🎤 **Voice-to-Action Live Mode**: Control your phone hands-free with real-time voice commands and live screen mirroring in your browser.
 
 ## Benchmarks
 
@@ -239,6 +240,34 @@ python ./src/mobile_use/main.py \
 
 > [!NOTE]  
 > If you haven't configured a specific model, mobile-use will prompt you to choose one from the available options.
+
+### 🎤 Voice-to-Action Live Mode
+
+Control your phone hands-free with real-time voice commands! Live Mode provides:
+
+- **Live Screen Mirror**: See your device screen in real-time in your browser
+- **Voice Commands**: Speak naturally to control your device (uses browser's Web Speech API)
+- **Manual Input**: Type commands as an alternative to voice
+- **Command History**: Track all executed commands and their status
+
+**Start Live Mode:**
+
+```bash
+mobile-use live start
+# Or with custom options:
+mobile-use live start --port 8080 --fps 3.0 --max-steps 50
+```
+
+Then open your browser to `http://localhost:12000` (or your custom port) to access the interface.
+
+**Options:**
+- `--host, -h`: Host to bind the server to (default: 0.0.0.0)
+- `--port, -p`: Port to run the server on (default: 12000)
+- `--fps, -f`: Screen capture frames per second (default: 2.0)
+- `--max-steps, -s`: Maximum steps per command execution (default: 30)
+
+> [!NOTE]  
+> Voice recognition requires a modern browser (Chrome, Edge, or Safari) with microphone access.
 
 ## 🔎 Agentic System Overview
 
