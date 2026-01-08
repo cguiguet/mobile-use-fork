@@ -23,6 +23,7 @@ from minitap.mobile_use.utils.logger import get_logger
 from minitap.mobile_use.utils.video import check_ffmpeg_available
 
 app = typer.Typer(add_completion=False, pretty_exceptions_enable=False)
+live_app = typer.Typer(help="Voice-to-Action Live Mode commands")
 logger = get_logger(__name__)
 
 
@@ -293,6 +294,104 @@ def _prompt_telemetry_consent(console: Console) -> None:
             telemetry.set_consent(False)
     except (ImportError, KeyboardInterrupt):
         telemetry.set_consent(False)
+
+
+# Live Mode Commands
+@live_app.command("start")
+def live_start(
+    host: Annotated[
+        str,
+        typer.Option(
+            "--host",
+            "-h",
+            help="Host to bind the server to.",
+        ),
+    ] = "0.0.0.0",
+    port: Annotated[
+        int,
+        typer.Option(
+            "--port",
+            "-p",
+            help="Port to run the server on.",
+        ),
+    ] = 12000,
+    max_steps: Annotated[
+        int,
+        typer.Option(
+            "--max-steps",
+            "-s",
+            help="Maximum steps per command execution.",
+        ),
+    ] = 30,
+    fps: Annotated[
+        float,
+        typer.Option(
+            "--fps",
+            "-f",
+            help="Screen capture frames per second.",
+        ),
+    ] = 2.0,
+):
+    """
+    Start the Voice-to-Action Live Mode server.
+
+    This launches a web interface where you can:
+    - See a live mirror of your device screen
+    - Control your device using voice commands
+    - Type commands manually as an alternative
+
+    The web interface will be available at http://<host>:<port>
+    """
+    console = Console()
+    console.print()
+    console.print("[bold magenta]🎤 Mobile-Use Live Mode[/bold magenta]")
+    console.print()
+    console.print(f"Starting server at [cyan]http://{host}:{port}[/cyan]")
+    console.print()
+    console.print("[dim]Features:[/dim]")
+    console.print("  • Live screen mirroring")
+    console.print("  • Voice command recognition (browser-based)")
+    console.print("  • Manual command input")
+    console.print("  • Command history tracking")
+    console.print()
+
+    adb_client = None
+    try:
+        if which("adb"):
+            adb_client = AdbClient(
+                host=settings.ADB_HOST or "localhost",
+                port=settings.ADB_PORT or 5037,
+            )
+    except Exception:
+        pass
+
+    display_device_status(console, adb_client=adb_client)
+
+    # Start telemetry session
+    telemetry.start_session({"source": "cli", "mode": "live"})
+
+    try:
+        from minitap.mobile_use.live_mode import start_live_mode
+
+        asyncio.run(
+            start_live_mode(
+                host=host,
+                port=port,
+                max_steps=max_steps,
+                fps=fps,
+            )
+        )
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Live Mode stopped by user[/yellow]")
+    except Exception as e:
+        console.print(f"\n[red]Error: {e}[/red]")
+        raise
+    finally:
+        telemetry.end_session(success=True)
+
+
+# Add live subcommand to main app
+app.add_typer(live_app, name="live")
 
 
 def cli():
