@@ -8,13 +8,12 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from minitap.mobile_use.config import initialize_llm_config
-from minitap.mobile_use.context import MobileUseContext
-from minitap.mobile_use.graph.graph import get_graph
-from minitap.mobile_use.graph.state import State
 from minitap.mobile_use.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    from minitap.mobile_use.sdk import Agent
 
 logger = get_logger(__name__)
 
@@ -42,8 +41,8 @@ class VoiceCommand:
 class VoiceCommandProcessor:
     """Processes voice commands and executes them on the device."""
 
-    def __init__(self, ctx: MobileUseContext, max_steps: int = 30):
-        self.ctx = ctx
+    def __init__(self, agent: "Agent", max_steps: int = 30):
+        self.agent = agent
         self.max_steps = max_steps
         self._command_queue: asyncio.Queue[VoiceCommand] = asyncio.Queue()
         self._command_history: list[VoiceCommand] = []
@@ -51,7 +50,6 @@ class VoiceCommandProcessor:
         self._running = False
         self._task: asyncio.Task | None = None
         self._status_callbacks: list[Any] = []
-        self._graph = None
 
     @property
     def current_command(self) -> VoiceCommand | None:
@@ -95,7 +93,7 @@ class VoiceCommandProcessor:
         return command
 
     async def _execute_command(self, command: VoiceCommand) -> None:
-        """Execute a single voice command."""
+        """Execute a single voice command using the Agent."""
         command.status = CommandStatus.RUNNING
         self._current_command = command
         self._notify_status(command)
@@ -103,29 +101,14 @@ class VoiceCommandProcessor:
         try:
             logger.info(f"Executing command: {command.text}")
 
-            # Initialize graph if needed
-            if self._graph is None:
-                self._graph = await get_graph(self.ctx)
+            # Use the Agent's run_task method which properly initializes everything
+            task = self.agent.new_task(command.text)
+            task.with_max_steps(self.max_steps)
 
-            # Create initial state for the command
-            initial_state = State(
-                goal=command.text,
-                max_steps=self.max_steps,
-            )
-
-            # Run the graph
-            config = {"recursion_limit": self.max_steps * 10}
-            final_state = None
-
-            async for event in self._graph.astream(initial_state, config=config):
-                # Process events - we can extract progress info here
-                if isinstance(event, dict):
-                    for node_name, node_output in event.items():
-                        if hasattr(node_output, "final_response"):
-                            final_state = node_output
+            result = await self.agent.run_task(request=task.build())
 
             command.status = CommandStatus.COMPLETED
-            command.result = "Command executed successfully"
+            command.result = str(result) if result else "Command executed successfully"
             logger.info(f"Command completed: {command.text}")
 
         except asyncio.CancelledError:

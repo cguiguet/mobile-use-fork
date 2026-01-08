@@ -314,7 +314,7 @@ async def initialize_live_mode(
     if not device_ctx:
         raise RuntimeError("Failed to get device context from agent")
 
-    # Create MobileUseContext for the streamer and processor
+    # Create MobileUseContext for the screen streamer
     trace_id = str(uuid7())
     mobile_ctx = MobileUseContext(
         trace_id=trace_id,
@@ -331,8 +331,8 @@ async def initialize_live_mode(
     await screen_streamer.start()
     _live_mode_state["screen_streamer"] = screen_streamer
 
-    # Initialize voice processor
-    voice_processor = VoiceCommandProcessor(ctx=mobile_ctx, max_steps=max_steps)
+    # Initialize voice processor - pass the agent directly so it can use run_task
+    voice_processor = VoiceCommandProcessor(agent=agent, max_steps=max_steps)
     await voice_processor.start()
     _live_mode_state["voice_processor"] = voice_processor
 
